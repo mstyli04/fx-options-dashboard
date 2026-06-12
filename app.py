@@ -141,6 +141,7 @@ def api_monte_carlo():
         payload, "spot", "strike", "t", "rd", "rf", "vol", "option_type")
     n_paths = int(payload.get("n_paths", 5000))
     n_steps = int(payload.get("n_steps", 100))
+    antithetic = bool(payload.get("antithetic", False))
     seed = payload.get("seed")
     seed = int(seed) if seed is not None else None
     if not 1 <= n_paths <= MAX_MC_PATHS:
@@ -149,7 +150,7 @@ def api_monte_carlo():
         raise ValueError("n_steps must be between 1 and 1000")
 
     result = mc_option_price(spot, strike, t, rd, rf, vol, option_type,
-                             n_paths, n_steps, seed)
+                             n_paths, n_steps, seed, antithetic=antithetic)
     # Re-simulate just the display sample with the same seed so the chart
     # shows genuine paths without serialising all of them.
     display = simulate_gbm_paths(spot, t, rd, rf, vol,
@@ -206,6 +207,10 @@ def api_backtest():
 
     result = backtest_delta_hedge(prices, tenor_days=tenor_days,
                                   vol_window=vol_window)
+    naked = backtest_delta_hedge(prices, tenor_days=tenor_days,
+                                 vol_window=vol_window, hedged=False)
+    result["naked_cumulative_pnl"] = [round(p, 6)
+                                      for p in naked["cumulative_pnl"]]
     rv = realized_vol(prices, vol_window).iloc[vol_window:]
     result["realized_vol"] = [round(v, 4) if np.isfinite(v) else None
                               for v in rv]

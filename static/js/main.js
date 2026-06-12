@@ -152,6 +152,7 @@ const runMonteCarlo = runner("mc-go", "mc-err", async () => {
     option_type: toggleVal("mc-type"),
     n_paths: parseInt($("mc-n").value, 10),
     n_steps: parseInt($("mc-steps").value, 10),
+    antithetic: $("mc-anti").checked,
   });
   $("mc-price").textContent = body.mc_price.toFixed(6);
   $("mc-se").textContent = body.std_error.toFixed(6);
@@ -244,14 +245,18 @@ const runBacktest = runner("bt-go", "bt-err", async () => {
   $("bt-prem").textContent = totalPrem.toFixed(5);
   $("bt-vol").textContent = sd.toFixed(6);
 
-  Plotly.react("bt-pnl", [{
-    x: body.dates, y: body.cumulative_pnl, mode: "lines",
-    line: { color: GREEN, width: 1.8 }, fill: "tozeroy",
-    fillcolor: "rgba(74,222,128,0.08)",
-  }], baseLayout({
-    title: { text: `CUMULATIVE DELTA-HEDGE P&L — ${body.pair}`, font: { size: 12 } },
+  Plotly.react("bt-pnl", [
+    { x: body.dates, y: body.naked_cumulative_pnl, mode: "lines",
+      line: { color: RED, width: 1.2, dash: "dot" }, name: "naked short call" },
+    { x: body.dates, y: body.cumulative_pnl, mode: "lines",
+      line: { color: GREEN, width: 1.8 }, fill: "tozeroy",
+      fillcolor: "rgba(74,222,128,0.08)", name: "delta-hedged" },
+  ], baseLayout({
+    title: { text: `CUMULATIVE P&L: HEDGED vs NAKED — ${body.pair}`, font: { size: 12 } },
     xaxis: { title: "", gridcolor: "#1e2533" },
     yaxis: { title: "P&L (quote ccy per unit notional)", gridcolor: "#1e2533" },
+    showlegend: true,
+    legend: { orientation: "h", y: 1.12 },
   }), PLOT_CONFIG);
 
   Plotly.react("bt-spot", [

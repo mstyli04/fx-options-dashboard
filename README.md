@@ -15,7 +15,7 @@ HTML/CSS/JS frontend using Plotly.js. No paid APIs, no frontend framework.
 | --- | --- |
 | **Pricer** | Garman–Kohlhagen premium plus all five Greeks (Δ, Γ, ν, Θ, ρ), with the option value curve plotted against the expiry payoff. |
 | **Greeks Surface** | Interactive 3D surfaces of delta and gamma over a spot × time-to-expiry grid. |
-| **Monte Carlo** | Simulates GBM price paths, overlays them with the strike, shows the terminal price distribution, and compares the MC price estimate (± standard error) with the analytic price. |
+| **Monte Carlo** | Simulates GBM price paths, overlays them with the strike, shows the terminal price distribution, and compares the MC price estimate (± standard error) with the analytic price. Optional antithetic variates for variance reduction. |
 | **Implied Vol** | Backs implied volatility out of a market price with Brent's method, and plots the price-vs-vol curve with the solved root marked. |
 | **Backtester** | Fetches 2 years of daily FX closes (GBPUSD by default), repeatedly sells a 3-month ATM call priced at trailing realized vol, delta-hedges it daily, and plots cumulative P&L. |
 | **Vol Smile** | Generates a simulated option chain from a parametric smile, prices it, then recovers implied vols from those prices — reproducing the classic smile/skew shape. (Simulated because free APIs carry no FX option chains.) |
@@ -69,6 +69,12 @@ discounted mean payoff `e^(−r_d·T)·E[max(±(S_T − K), 0)]`, with standard
 error `e^(−r_d·T)·std(payoff)/√N`. The dashboard shows the estimate
 converging to the analytic price.
 
+**Antithetic variates** (optional toggle): half the paths reuse the negated
+normal draws `−Z`, making mirrored payoff pairs negatively correlated. The
+standard error is then computed over the pair means
+`m_i = (payoff_i + payoff_i′)/2`, which captures the variance reduction —
+typically a noticeably tighter error bar for the same path count.
+
 ### Implied volatility
 
 Vega is strictly positive, so the price is monotone increasing in `σ` and
@@ -90,7 +96,9 @@ pnl(t+1) = −[V(t+1) − V(t)] + Δ(t)·[S(t+1) − S(t)]
 This is the classic short-volatility trade: it profits when implied
 volatility (here, trailing realized vol) exceeds subsequently realized
 volatility, and the residual P&L noise is the hedging error from discrete
-daily rebalancing.
+daily rebalancing. The chart overlays the **naked** (unhedged) short-call
+P&L on the same axes, making the risk removed by the hedge directly
+visible.
 
 ### Volatility smile (simulated)
 

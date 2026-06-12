@@ -60,3 +60,36 @@ class TestMcOptionPrice:
         large = mc_option_price(strike=1.30, option_type="call",
                                 n_paths=100_000, n_steps=1, seed=7, **PARAMS)
         assert large["std_error"] < small["std_error"]
+
+
+class TestAntitheticVariates:
+    def test_paths_come_in_mirrored_pairs(self):
+        # Path i and path i + n/2 must use negated normal draws, so their
+        # log-returns are exact mirrors.
+        paths = simulate_gbm_paths(n_paths=8, n_steps=5, seed=4,
+                                   antithetic=True, **PARAMS)
+        log_ret = np.diff(np.log(paths), axis=1)
+        drift = ((PARAMS["rd"] - PARAMS["rf"] - 0.5 * PARAMS["vol"] ** 2)
+                 * PARAMS["t"] / 5)
+        np.testing.assert_allclose(log_ret[:4] - drift, -(log_ret[4:] - drift),
+                                   atol=1e-12)
+
+    def test_shape_preserved_for_odd_path_count(self):
+        paths = simulate_gbm_paths(n_paths=7, n_steps=3, seed=4,
+                                   antithetic=True, **PARAMS)
+        assert paths.shape == (7, 4)
+
+    def test_reduces_standard_error(self):
+        plain = mc_option_price(strike=1.30, option_type="call",
+                                n_paths=50_000, n_steps=1, seed=9, **PARAMS)
+        anti = mc_option_price(strike=1.30, option_type="call",
+                               n_paths=50_000, n_steps=1, seed=9,
+                               antithetic=True, **PARAMS)
+        assert anti["std_error"] < plain["std_error"]
+
+    def test_price_still_converges_to_black_scholes(self):
+        result = mc_option_price(strike=1.30, option_type="call",
+                                 n_paths=200_000, n_steps=1, seed=10,
+                                 antithetic=True, **PARAMS)
+        analytic = bs_price(strike=1.30, option_type="call", **PARAMS)
+        assert abs(result["price"] - analytic) < 3 * result["std_error"]

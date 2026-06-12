@@ -134,6 +134,8 @@ class TestBacktestEndpoint:
         body = resp.get_json()
         assert len(body["dates"]) == len(body["cumulative_pnl"])
         assert body["trades"]
+        # Naked short-call P&L is returned alongside for comparison
+        assert len(body["naked_cumulative_pnl"]) == len(body["cumulative_pnl"])
 
     def test_fetch_failure_returns_502(self, client, monkeypatch):
         def boom(pair, years=2):

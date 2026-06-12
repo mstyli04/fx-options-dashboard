@@ -134,6 +134,19 @@ main { flex: 1; }
 }
 .inputs input:focus, .inputs select:focus { border-color: var(--amber); }
 
+.inputs label.check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.inputs label.check input {
+  width: auto;
+  margin: 0;
+  accent-color: var(--amber);
+}
+.hint-inline { color: var(--text-dim); }
+
 .toggle { display: flex; margin: 4px 0 14px; }
 .toggle button {
   flex: 1;

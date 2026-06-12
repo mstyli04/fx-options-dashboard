@@ -95,6 +95,8 @@
     <label>Volatility &sigma; (%) <input id="mc-vol" type="number" step="0.1" value="9.0"></label>
     <label>Paths N <input id="mc-n" type="number" step="1000" value="5000"></label>
     <label>Steps per path <input id="mc-steps" type="number" step="10" value="100"></label>
+    <label class="check"><input id="mc-anti" type="checkbox"> Antithetic variates
+      <span class="hint-inline">(variance reduction)</span></label>
     <div class="toggle" data-group="mc-type">
       <button class="on" data-val="call">CALL</button><button data-val="put">PUT</button>
     </div>
