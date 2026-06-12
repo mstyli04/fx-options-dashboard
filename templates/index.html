@@ -59,6 +59,22 @@
       <div class="gcard"><span class="gname">&rho; rho</span><span class="gval" id="g-rho">&mdash;</span><span class="gnote">per 1% r<sub>d</sub></span></div>
     </div>
     <div class="chart tall" id="pr-chart"></div>
+    <details class="explain">
+      <summary>How this works &mdash; Garman&ndash;Kohlhagen pricing</summary>
+      <p>An FX option is priced with the <strong>Garman&ndash;Kohlhagen</strong> model, the FX form of
+      Black&ndash;Scholes. The foreign interest rate r<sub>f</sub> plays the role of a continuous dividend
+      yield: holding the foreign currency earns interest, which lowers a call&rsquo;s value. With r<sub>f</sub> = 0
+      it reduces to vanilla Black&ndash;Scholes.</p>
+      <pre>d1 = [ln(S/K) + (r_d − r_f + σ²/2)·T] / (σ·√T)        d2 = d1 − σ·√T
+
+Call = S·e^(−r_f·T)·N(d1) − K·e^(−r_d·T)·N(d2)
+Put  = K·e^(−r_d·T)·N(−d2) − S·e^(−r_f·T)·N(−d1)</pre>
+      <p>The five Greeks are the price&rsquo;s sensitivities: <strong>delta</strong> (&part;V/&part;S, the hedge ratio),
+      <strong>gamma</strong> (&part;&Delta;/&part;S, how fast the hedge drifts), <strong>vega</strong> (&part;V/&part;&sigma;, shown per 1% vol),
+      <strong>theta</strong> (time decay, shown per calendar day) and <strong>rho</strong> (&part;V/&part;r<sub>d</sub>, shown per 1% rate).
+      The chart compares the option&rsquo;s value today (amber) with its payoff at expiry (dotted) &mdash; the gap
+      between them is time value. Function: <code>black_scholes.bs_price</code> / <code>bs_greeks</code>.</p>
+    </details>
   </div>
 </section>
 
@@ -80,6 +96,17 @@
   <div class="stage two-up">
     <div class="chart surface" id="sf-delta"></div>
     <div class="chart surface" id="sf-gamma"></div>
+    <details class="explain span-two">
+      <summary>How this works &mdash; Greeks across spot and time</summary>
+      <p>Each point on these surfaces is an analytic Greek evaluated at one (spot, time-to-expiry) pair,
+      computed by <code>black_scholes.bs_greeks</code> over a 41&times;30 grid.</p>
+      <pre>Δ = e^(−r_f·T)·N(d1)            Γ = e^(−r_f·T)·φ(d1) / (S·σ·√T)</pre>
+      <p><strong>Delta</strong> runs from ~0 (deep out-of-the-money) to ~1 (deep in-the-money); as expiry
+      approaches the transition sharpens into a step at the strike. <strong>Gamma</strong> is the curvature
+      of that step &mdash; it spikes at-the-money near expiry, which is exactly where a delta hedge needs the
+      most frequent rebalancing. This &ldquo;gamma ridge&rdquo; is why short-dated ATM options are the hardest
+      to hedge, a fact the Backtester tab demonstrates with real data.</p>
+    </details>
   </div>
 </section>
 
@@ -112,6 +139,20 @@
     </div>
     <div class="chart" id="mc-paths"></div>
     <div class="chart" id="mc-hist"></div>
+    <details class="explain">
+      <summary>How this works &mdash; Geometric Brownian Motion simulation</summary>
+      <p>Under the risk-neutral measure the FX rate follows the SDE
+      dS = (r<sub>d</sub> &minus; r<sub>f</sub>)&middot;S&middot;dt + &sigma;&middot;S&middot;dW. Each path is built with the
+      <em>exact</em> log-normal solution, so there is no discretisation bias:</p>
+      <pre>S(t+Δt) = S(t)·exp[(r_d − r_f − σ²/2)·Δt + σ·√Δt·Z],   Z ~ N(0,1)</pre>
+      <p>The option price is the discounted average payoff over all simulated terminal prices,
+      V = e^(&minus;r<sub>d</sub>&middot;T)&middot;mean[max(&plusmn;(S<sub>T</sub> &minus; K), 0)], with standard error
+      std(payoff)/&radic;N &mdash; halving the error costs 4&times; the paths. The <strong>antithetic variates</strong>
+      toggle reuses each random draw with its sign flipped, creating negatively correlated path pairs that
+      tighten the error bar at no extra cost. The histogram shows the log-normal terminal distribution; the
+      strike line splits it into the region that pays off and the region that expires worthless.
+      Function: <code>monte_carlo.simulate_gbm_paths</code> / <code>mc_option_price</code>.</p>
+    </details>
   </div>
 </section>
 
@@ -138,6 +179,18 @@
       <div class="bigstat-value" id="iv-out">&mdash;</div>
     </div>
     <div class="chart tall" id="iv-chart"></div>
+    <details class="explain">
+      <summary>How this works &mdash; root-finding with Brent&rsquo;s method</summary>
+      <p>Implied volatility inverts the pricing formula: given a market price, find the &sigma; that
+      reproduces it. There is no closed form, so it is solved numerically as a root-finding problem:</p>
+      <pre>find σ such that  BS(σ) − market price = 0</pre>
+      <p>Because vega is strictly positive, the price is monotonically increasing in &sigma; &mdash; the root
+      is unique whenever the price sits between the no-arbitrage bounds (a price below intrinsic value is
+      rejected). <strong>Brent&rsquo;s method</strong> (<code>scipy.optimize.brentq</code>) combines bisection&rsquo;s
+      guaranteed convergence with the speed of inverse quadratic interpolation, solving to 10<sup>&minus;10</sup>
+      in a handful of iterations. The chart shows the price-vs-vol curve with your market price as the
+      horizontal line; the diamond marks the solved root. Function: <code>black_scholes.implied_vol</code>.</p>
+    </details>
   </div>
 </section>
 
@@ -169,6 +222,19 @@
     </div>
     <div class="chart" id="bt-pnl"></div>
     <div class="chart" id="bt-spot"></div>
+    <details class="explain">
+      <summary>How this works &mdash; daily delta hedging on real data</summary>
+      <p>The strategy repeatedly <strong>sells an at-the-money call</strong> (63 trading days &asymp; one
+      quarter) priced at the trailing realized volatility, and neutralises its directional risk by holding
+      &Delta; units of the foreign currency, rebalanced daily. Each day&rsquo;s mark-to-market P&amp;L is</p>
+      <pre>pnl(t+1) = −[V(t+1) − V(t)] + Δ(t)·[S(t+1) − S(t)]</pre>
+      <p>&mdash; the option re-mark plus the hedge&rsquo;s gain. This is the classic <strong>short-volatility
+      trade</strong>: it earns the premium when the vol used to price the option exceeds the vol the market
+      subsequently realizes, and loses in sharp moves the daily hedge can&rsquo;t keep up with. The dotted red
+      line shows the same trade <em>unhedged</em> &mdash; the gap between the two lines is the risk the hedge
+      removes. Data: 2 years of daily closes from Yahoo Finance, cached locally.
+      Function: <code>backtester.backtest_delta_hedge</code>.</p>
+    </details>
   </div>
 </section>
 
@@ -189,6 +255,19 @@
   </aside>
   <div class="stage">
     <div class="chart tall" id="sm-chart"></div>
+    <details class="explain">
+      <summary>How this works &mdash; why implied vols smile</summary>
+      <p>Black&ndash;Scholes assumes one volatility for all strikes, but real markets price fat tails and
+      skewed moves &mdash; so when you back implied vols out of market prices, out-of-the-money strikes show
+      <em>higher</em> vols than at-the-money: the <strong>smile</strong>. FX desks quote this via risk
+      reversals (skew) and butterflies (curvature). Free APIs carry no FX option chains, so this tab
+      simulates one from a parametric curve in log-moneyness around the forward F:</p>
+      <pre>σ(K) = atm_vol + skew·ln(K/F) + curvature·ln(K/F)²,    F = S·e^((r_d−r_f)·T)</pre>
+      <p>A chain of calls is priced at &sigma;(K), then implied vols are solved back from those prices with
+      Brent&rsquo;s method (diamonds). They land exactly on the generating curve (dotted) &mdash; demonstrating
+      both the smile shape and that the IV solver recovers it from prices alone. Try skew = 0 for a symmetric
+      smile, or curvature = 0 for a pure skew. Function: <code>vol_smile.generate_smile_chain</code>.</p>
+    </details>
   </div>
 </section>
 

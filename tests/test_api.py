@@ -24,6 +24,11 @@ class TestIndex:
         assert resp.status_code == 200
         assert b"FX Options" in resp.data
 
+    def test_every_tab_has_an_explainer_section(self, client):
+        html = client.get("/").data.decode()
+        # one collapsible methodology explainer per tab
+        assert html.count('<details class="explain') == 6
+
 
 class TestPriceEndpoint:
     def test_returns_price_and_all_five_greeks(self, client):
