@@ -29,6 +29,13 @@ class TestIndex:
         # one collapsible methodology explainer per tab
         assert html.count('<details class="explain') == 6
 
+    def test_accessibility_roles_present(self, client):
+        html = client.get("/").data.decode()
+        assert html.count('role="tab"') == 6
+        assert html.count('role="tabpanel"') == 6
+        # errors are announced to screen readers
+        assert html.count('role="alert"') == 6
+
 
 class TestPriceEndpoint:
     def test_returns_price_and_all_five_greeks(self, client):

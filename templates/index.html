@@ -19,19 +19,19 @@
   <div class="masthead-sub">Garman&ndash;Kohlhagen pricing &middot; Monte Carlo &middot; delta-hedging backtest</div>
 </header>
 
-<nav class="tabs" role="tablist">
-  <button class="tab active" data-panel="pricer">Pricer</button>
-  <button class="tab" data-panel="surface">Greeks Surface</button>
-  <button class="tab" data-panel="montecarlo">Monte Carlo</button>
-  <button class="tab" data-panel="impliedvol">Implied Vol</button>
-  <button class="tab" data-panel="backtest">Backtester</button>
-  <button class="tab" data-panel="smile">Vol Smile</button>
+<nav class="tabs" role="tablist" aria-label="Dashboard modules">
+  <button class="tab active" data-panel="pricer" role="tab" aria-selected="true" aria-controls="panel-pricer">Pricer</button>
+  <button class="tab" data-panel="surface" role="tab" aria-selected="false" aria-controls="panel-surface">Greeks Surface</button>
+  <button class="tab" data-panel="montecarlo" role="tab" aria-selected="false" aria-controls="panel-montecarlo">Monte Carlo</button>
+  <button class="tab" data-panel="impliedvol" role="tab" aria-selected="false" aria-controls="panel-impliedvol">Implied Vol</button>
+  <button class="tab" data-panel="backtest" role="tab" aria-selected="false" aria-controls="panel-backtest">Backtester</button>
+  <button class="tab" data-panel="smile" role="tab" aria-selected="false" aria-controls="panel-smile">Vol Smile</button>
 </nav>
 
 <main>
 
 <!-- ===================== PRICER ===================== -->
-<section class="panel active" id="panel-pricer">
+<section class="panel active" id="panel-pricer" role="tabpanel" aria-label="Option pricer">
   <aside class="inputs">
     <h2>Inputs</h2>
     <label>Spot S <input id="pr-spot" type="number" step="0.0001" value="1.2700"></label>
@@ -44,7 +44,7 @@
       <button class="on" data-val="call">CALL</button><button data-val="put">PUT</button>
     </div>
     <button class="go" id="pr-go">Price &#9654;</button>
-    <p class="err" id="pr-err"></p>
+    <p class="err" id="pr-err" role="alert"></p>
   </aside>
   <div class="stage">
     <div class="bigstat">
@@ -79,7 +79,7 @@ Put  = K·e^(−r_d·T)·N(−d2) − S·e^(−r_f·T)·N(−d1)</pre>
 </section>
 
 <!-- ===================== GREEKS SURFACE ===================== -->
-<section class="panel" id="panel-surface">
+<section class="panel" id="panel-surface" role="tabpanel" aria-label="Greeks surface">
   <aside class="inputs">
     <h2>Inputs</h2>
     <label>Strike K <input id="sf-strike" type="number" step="0.0001" value="1.3000"></label>
@@ -90,7 +90,7 @@ Put  = K·e^(−r_d·T)·N(−d2) − S·e^(−r_f·T)·N(−d1)</pre>
       <button class="on" data-val="call">CALL</button><button data-val="put">PUT</button>
     </div>
     <button class="go" id="sf-go">Build surfaces &#9654;</button>
-    <p class="err" id="sf-err"></p>
+    <p class="err" id="sf-err" role="alert"></p>
     <p class="hint">Spot axis spans &plusmn;25% of the strike; expiry spans one week to one year.</p>
   </aside>
   <div class="stage two-up">
@@ -111,7 +111,7 @@ Put  = K·e^(−r_d·T)·N(−d2) − S·e^(−r_f·T)·N(−d1)</pre>
 </section>
 
 <!-- ===================== MONTE CARLO ===================== -->
-<section class="panel" id="panel-montecarlo">
+<section class="panel" id="panel-montecarlo" role="tabpanel" aria-label="Monte Carlo simulator">
   <aside class="inputs">
     <h2>Inputs</h2>
     <label>Spot S <input id="mc-spot" type="number" step="0.0001" value="1.2700"></label>
@@ -128,7 +128,7 @@ Put  = K·e^(−r_d·T)·N(−d2) − S·e^(−r_f·T)·N(−d1)</pre>
       <button class="on" data-val="call">CALL</button><button data-val="put">PUT</button>
     </div>
     <button class="go" id="mc-go">Simulate &#9654;</button>
-    <p class="err" id="mc-err"></p>
+    <p class="err" id="mc-err" role="alert"></p>
   </aside>
   <div class="stage">
     <div class="statrow">
@@ -157,7 +157,7 @@ Put  = K·e^(−r_d·T)·N(−d2) − S·e^(−r_f·T)·N(−d1)</pre>
 </section>
 
 <!-- ===================== IMPLIED VOL ===================== -->
-<section class="panel" id="panel-impliedvol">
+<section class="panel" id="panel-impliedvol" role="tabpanel" aria-label="Implied volatility calculator">
   <aside class="inputs">
     <h2>Inputs</h2>
     <label>Market price <input id="iv-price" type="number" step="0.0001" value="0.0150"></label>
@@ -170,7 +170,7 @@ Put  = K·e^(−r_d·T)·N(−d2) − S·e^(−r_f·T)·N(−d1)</pre>
       <button class="on" data-val="call">CALL</button><button data-val="put">PUT</button>
     </div>
     <button class="go" id="iv-go">Solve &#9654;</button>
-    <p class="err" id="iv-err"></p>
+    <p class="err" id="iv-err" role="alert"></p>
     <p class="hint">Solved with Brent&rsquo;s method on [10<sup>-6</sup>, 5.0] &mdash; price is monotone in &sigma; so the root is unique.</p>
   </aside>
   <div class="stage">
@@ -195,7 +195,7 @@ Put  = K·e^(−r_d·T)·N(−d2) − S·e^(−r_f·T)·N(−d1)</pre>
 </section>
 
 <!-- ===================== BACKTESTER ===================== -->
-<section class="panel" id="panel-backtest">
+<section class="panel" id="panel-backtest" role="tabpanel" aria-label="Delta-hedging backtester">
   <aside class="inputs">
     <h2>Inputs</h2>
     <label>Pair
@@ -210,7 +210,7 @@ Put  = K·e^(−r_d·T)·N(−d2) − S·e^(−r_f·T)·N(−d1)</pre>
     <label>Option tenor (trading days) <input id="bt-tenor" type="number" step="1" value="63"></label>
     <label>Vol lookback (days) <input id="bt-window" type="number" step="5" value="60"></label>
     <button class="go" id="bt-go">Run backtest &#9654;</button>
-    <p class="err" id="bt-err"></p>
+    <p class="err" id="bt-err" role="alert"></p>
     <p class="hint">Sells an ATM call priced at trailing realized vol, delta-hedges daily, rolls at expiry. Data: Yahoo Finance daily closes.</p>
   </aside>
   <div class="stage">
@@ -239,7 +239,7 @@ Put  = K·e^(−r_d·T)·N(−d2) − S·e^(−r_f·T)·N(−d1)</pre>
 </section>
 
 <!-- ===================== VOL SMILE ===================== -->
-<section class="panel" id="panel-smile">
+<section class="panel" id="panel-smile" role="tabpanel" aria-label="Volatility smile">
   <aside class="inputs">
     <h2>Inputs</h2>
     <label>Spot S <input id="sm-spot" type="number" step="0.0001" value="1.2700"></label>
@@ -250,7 +250,7 @@ Put  = K·e^(−r_d·T)·N(−d2) − S·e^(−r_f·T)·N(−d1)</pre>
     <label>Skew <input id="sm-skew" type="number" step="0.005" value="-0.020"></label>
     <label>Curvature <input id="sm-curv" type="number" step="0.05" value="0.35"></label>
     <button class="go" id="sm-go">Generate smile &#9654;</button>
-    <p class="err" id="sm-err"></p>
+    <p class="err" id="sm-err" role="alert"></p>
     <p class="hint">Simulated chain &mdash; free APIs carry no FX option chains. Calls are priced at a parametric &sigma;(K), then implied vols are backed out of those prices, reproducing the smile.</p>
   </aside>
   <div class="stage">

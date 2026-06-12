@@ -52,11 +52,14 @@ document.querySelectorAll(".toggle").forEach((tg) => {
   });
 });
 
-/* Wrap a tab's run function with button/error state handling. */
+/* Wrap a tab's run function with button/error/loading state handling. */
 function runner(btnId, errId, fn) {
   const btn = $(btnId), err = $(errId);
+  const charts = btn.closest(".panel").querySelectorAll(".chart");
   const run = async () => {
     btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    charts.forEach((c) => { if (!c.hasChildNodes()) c.classList.add("loading"); });
     err.textContent = "";
     try {
       await fn();
@@ -64,6 +67,8 @@ function runner(btnId, errId, fn) {
       err.textContent = e.message;
     } finally {
       btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+      charts.forEach((c) => c.classList.remove("loading"));
     }
   };
   btn.addEventListener("click", run);
@@ -75,9 +80,13 @@ function runner(btnId, errId, fn) {
 const firstRun = {};
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.classList.remove("active");
+      t.setAttribute("aria-selected", "false");
+    });
     document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
     tab.classList.add("active");
+    tab.setAttribute("aria-selected", "true");
     $(`panel-${tab.dataset.panel}`).classList.add("active");
     const auto = firstRun[tab.dataset.panel];
     if (auto) { delete firstRun[tab.dataset.panel]; auto(); }
