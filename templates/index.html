@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FX Options Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-title">
+    <span class="tick">&#9646;</span> FX OPTIONS <span class="thin">DASHBOARD</span>
+  </div>
+  <div class="masthead-sub">Garman&ndash;Kohlhagen pricing &middot; Monte Carlo &middot; delta-hedging backtest</div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-panel="pricer">Pricer</button>
+  <button class="tab" data-panel="surface">Greeks Surface</button>
+  <button class="tab" data-panel="montecarlo">Monte Carlo</button>
+  <button class="tab" data-panel="impliedvol">Implied Vol</button>
+  <button class="tab" data-panel="backtest">Backtester</button>
+  <button class="tab" data-panel="smile">Vol Smile</button>
+</nav>
+
+<main>
+
+<!-- ===================== PRICER ===================== -->
+<section class="panel active" id="panel-pricer">
+  <aside class="inputs">
+    <h2>Inputs</h2>
+    <label>Spot S <input id="pr-spot" type="number" step="0.0001" value="1.2700"></label>
+    <label>Strike K <input id="pr-strike" type="number" step="0.0001" value="1.3000"></label>
+    <label>Expiry T (years) <input id="pr-t" type="number" step="0.01" value="0.50"></label>
+    <label>Domestic rate r<sub>d</sub> (%) <input id="pr-rd" type="number" step="0.05" value="4.50"></label>
+    <label>Foreign rate r<sub>f</sub> (%) <input id="pr-rf" type="number" step="0.05" value="3.80"></label>
+    <label>Volatility &sigma; (%) <input id="pr-vol" type="number" step="0.1" value="9.0"></label>
+    <div class="toggle" data-group="pr-type">
+      <button class="on" data-val="call">CALL</button><button data-val="put">PUT</button>
+    </div>
+    <button class="go" id="pr-go">Price &#9654;</button>
+    <p class="err" id="pr-err"></p>
+  </aside>
+  <div class="stage">
+    <div class="bigstat">
+      <div class="bigstat-label">Theoretical premium <span class="unit">(quote ccy per base unit)</span></div>
+      <div class="bigstat-value" id="pr-price">&mdash;</div>
+    </div>
+    <div class="greeks" id="pr-greeks">
+      <div class="gcard"><span class="gname">&Delta; delta</span><span class="gval" id="g-delta">&mdash;</span><span class="gnote">per 1.00 spot</span></div>
+      <div class="gcard"><span class="gname">&Gamma; gamma</span><span class="gval" id="g-gamma">&mdash;</span><span class="gnote">d&Delta; per 1.00 spot</span></div>
+      <div class="gcard"><span class="gname">&nu; vega</span><span class="gval" id="g-vega">&mdash;</span><span class="gnote">per 1% vol</span></div>
+      <div class="gcard"><span class="gname">&Theta; theta</span><span class="gval" id="g-theta">&mdash;</span><span class="gnote">per calendar day</span></div>
+      <div class="gcard"><span class="gname">&rho; rho</span><span class="gval" id="g-rho">&mdash;</span><span class="gnote">per 1% r<sub>d</sub></span></div>
+    </div>
+    <div class="chart tall" id="pr-chart"></div>
+  </div>
+</section>
+
+<!-- ===================== GREEKS SURFACE ===================== -->
+<section class="panel" id="panel-surface">
+  <aside class="inputs">
+    <h2>Inputs</h2>
+    <label>Strike K <input id="sf-strike" type="number" step="0.0001" value="1.3000"></label>
+    <label>Domestic rate r<sub>d</sub> (%) <input id="sf-rd" type="number" step="0.05" value="4.50"></label>
+    <label>Foreign rate r<sub>f</sub> (%) <input id="sf-rf" type="number" step="0.05" value="3.80"></label>
+    <label>Volatility &sigma; (%) <input id="sf-vol" type="number" step="0.1" value="9.0"></label>
+    <div class="toggle" data-group="sf-type">
+      <button class="on" data-val="call">CALL</button><button data-val="put">PUT</button>
+    </div>
+    <button class="go" id="sf-go">Build surfaces &#9654;</button>
+    <p class="err" id="sf-err"></p>
+    <p class="hint">Spot axis spans &plusmn;25% of the strike; expiry spans one week to one year.</p>
+  </aside>
+  <div class="stage two-up">
+    <div class="chart surface" id="sf-delta"></div>
+    <div class="chart surface" id="sf-gamma"></div>
+  </div>
+</section>
+
+<!-- ===================== MONTE CARLO ===================== -->
+<section class="panel" id="panel-montecarlo">
+  <aside class="inputs">
+    <h2>Inputs</h2>
+    <label>Spot S <input id="mc-spot" type="number" step="0.0001" value="1.2700"></label>
+    <label>Strike K <input id="mc-strike" type="number" step="0.0001" value="1.3000"></label>
+    <label>Expiry T (years) <input id="mc-t" type="number" step="0.01" value="0.50"></label>
+    <label>Domestic rate r<sub>d</sub> (%) <input id="mc-rd" type="number" step="0.05" value="4.50"></label>
+    <label>Foreign rate r<sub>f</sub> (%) <input id="mc-rf" type="number" step="0.05" value="3.80"></label>
+    <label>Volatility &sigma; (%) <input id="mc-vol" type="number" step="0.1" value="9.0"></label>
+    <label>Paths N <input id="mc-n" type="number" step="1000" value="5000"></label>
+    <label>Steps per path <input id="mc-steps" type="number" step="10" value="100"></label>
+    <div class="toggle" data-group="mc-type">
+      <button class="on" data-val="call">CALL</button><button data-val="put">PUT</button>
+    </div>
+    <button class="go" id="mc-go">Simulate &#9654;</button>
+    <p class="err" id="mc-err"></p>
+  </aside>
+  <div class="stage">
+    <div class="statrow">
+      <div class="stat"><span class="sname">MC estimate</span><span class="sval" id="mc-price">&mdash;</span></div>
+      <div class="stat"><span class="sname">&plusmn; std error</span><span class="sval" id="mc-se">&mdash;</span></div>
+      <div class="stat"><span class="sname">Black&ndash;Scholes</span><span class="sval" id="mc-bs">&mdash;</span></div>
+      <div class="stat"><span class="sname">difference</span><span class="sval" id="mc-diff">&mdash;</span></div>
+    </div>
+    <div class="chart" id="mc-paths"></div>
+    <div class="chart" id="mc-hist"></div>
+  </div>
+</section>
+
+<!-- ===================== IMPLIED VOL ===================== -->
+<section class="panel" id="panel-impliedvol">
+  <aside class="inputs">
+    <h2>Inputs</h2>
+    <label>Market price <input id="iv-price" type="number" step="0.0001" value="0.0150"></label>
+    <label>Spot S <input id="iv-spot" type="number" step="0.0001" value="1.2700"></label>
+    <label>Strike K <input id="iv-strike" type="number" step="0.0001" value="1.3000"></label>
+    <label>Expiry T (years) <input id="iv-t" type="number" step="0.01" value="0.50"></label>
+    <label>Domestic rate r<sub>d</sub> (%) <input id="iv-rd" type="number" step="0.05" value="4.50"></label>
+    <label>Foreign rate r<sub>f</sub> (%) <input id="iv-rf" type="number" step="0.05" value="3.80"></label>
+    <div class="toggle" data-group="iv-type">
+      <button class="on" data-val="call">CALL</button><button data-val="put">PUT</button>
+    </div>
+    <button class="go" id="iv-go">Solve &#9654;</button>
+    <p class="err" id="iv-err"></p>
+    <p class="hint">Solved with Brent&rsquo;s method on [10<sup>-6</sup>, 5.0] &mdash; price is monotone in &sigma; so the root is unique.</p>
+  </aside>
+  <div class="stage">
+    <div class="bigstat">
+      <div class="bigstat-label">Implied volatility</div>
+      <div class="bigstat-value" id="iv-out">&mdash;</div>
+    </div>
+    <div class="chart tall" id="iv-chart"></div>
+  </div>
+</section>
+
+<!-- ===================== BACKTESTER ===================== -->
+<section class="panel" id="panel-backtest">
+  <aside class="inputs">
+    <h2>Inputs</h2>
+    <label>Pair
+      <select id="bt-pair">
+        <option value="GBPUSD=X">GBPUSD</option>
+        <option value="EURUSD=X">EURUSD</option>
+        <option value="USDJPY=X">USDJPY</option>
+        <option value="AUDUSD=X">AUDUSD</option>
+      </select>
+    </label>
+    <label>History (years) <input id="bt-years" type="number" step="1" value="2" min="1" max="10"></label>
+    <label>Option tenor (trading days) <input id="bt-tenor" type="number" step="1" value="63"></label>
+    <label>Vol lookback (days) <input id="bt-window" type="number" step="5" value="60"></label>
+    <button class="go" id="bt-go">Run backtest &#9654;</button>
+    <p class="err" id="bt-err"></p>
+    <p class="hint">Sells an ATM call priced at trailing realized vol, delta-hedges daily, rolls at expiry. Data: Yahoo Finance daily closes.</p>
+  </aside>
+  <div class="stage">
+    <div class="statrow">
+      <div class="stat"><span class="sname">final P&amp;L</span><span class="sval" id="bt-final">&mdash;</span></div>
+      <div class="stat"><span class="sname">options sold</span><span class="sval" id="bt-trades">&mdash;</span></div>
+      <div class="stat"><span class="sname">premium collected</span><span class="sval" id="bt-prem">&mdash;</span></div>
+      <div class="stat"><span class="sname">daily P&amp;L &sigma;</span><span class="sval" id="bt-vol">&mdash;</span></div>
+    </div>
+    <div class="chart" id="bt-pnl"></div>
+    <div class="chart" id="bt-spot"></div>
+  </div>
+</section>
+
+<!-- ===================== VOL SMILE ===================== -->
+<section class="panel" id="panel-smile">
+  <aside class="inputs">
+    <h2>Inputs</h2>
+    <label>Spot S <input id="sm-spot" type="number" step="0.0001" value="1.2700"></label>
+    <label>Expiry T (years) <input id="sm-t" type="number" step="0.01" value="0.50"></label>
+    <label>Domestic rate r<sub>d</sub> (%) <input id="sm-rd" type="number" step="0.05" value="4.50"></label>
+    <label>Foreign rate r<sub>f</sub> (%) <input id="sm-rf" type="number" step="0.05" value="3.80"></label>
+    <label>ATM vol (%) <input id="sm-atm" type="number" step="0.1" value="9.0"></label>
+    <label>Skew <input id="sm-skew" type="number" step="0.005" value="-0.020"></label>
+    <label>Curvature <input id="sm-curv" type="number" step="0.05" value="0.35"></label>
+    <button class="go" id="sm-go">Generate smile &#9654;</button>
+    <p class="err" id="sm-err"></p>
+    <p class="hint">Simulated chain &mdash; free APIs carry no FX option chains. Calls are priced at a parametric &sigma;(K), then implied vols are backed out of those prices, reproducing the smile.</p>
+  </aside>
+  <div class="stage">
+    <div class="chart tall" id="sm-chart"></div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">Model: Garman&ndash;Kohlhagen (Black&ndash;Scholes for FX) &middot; educational tool, not investment advice</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
